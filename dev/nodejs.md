@@ -49,8 +49,8 @@ fi
 fnm install --lts --use
 fnm list
 fnm current
-fnm use --install-if-missing 24  # 当前 shell 使用当前 LTS major；缺失时安装到当前用户目录
-fnm default 24                   # 设置当前用户默认 node.js 版本；24 是 2026-07 的 LTS major
+fnm use --install-if-missing 26  # 当前 shell 使用当前 LTS major；缺失时安装到当前用户目录
+fnm default 26                   # 设置当前用户默认 node.js 版本；26 是当前 LTS major
 
 # corepack
 corepack enable
@@ -60,7 +60,7 @@ corepack enable
 
 ```bash
 # 会写入 package.json 的 packageManager
-corepack use pnpm@latest-11
+corepack use pnpm@latest
 ```
 
 以后只更新项目内的 `pnpm` patch/minor 版本时，在项目目录执行：
@@ -82,7 +82,7 @@ pnpm config get registry  # 应输出 https://registry.npmjs.org/
 registry=https://registry.npmjs.org/
 ```
 
-本机 pnpm 11 的上述命令会写入 `~/.config/pnpm/auth.ini`，但 `~/.npmrc` 中的旧设置可以覆盖它。
+本机 pnpm 的上述命令会写入 `~/.config/pnpm/auth.ini`，但 `~/.npmrc` 中的旧设置可以覆盖它。
 修改后再次执行 `pnpm config get registry` 确认生效；以后安装和更新无需附加 `--registry` 参数。
 项目自己的 registry 配置仍可覆盖用户级默认值。国内网络需要镜像时可改用
 `https://registry.npmmirror.com/`，但取消发布等待期无法消除镜像同步延迟。
@@ -119,7 +119,7 @@ corepack enable
 
 ```bash
 cd ~                               # 离开项目目录，避免被项目 packageManager 配置影响
-corepack install -g pnpm@latest-11 # 更新当前用户 node.js 环境下 corepack 激活的默认 pnpm
+corepack install -g pnpm@latest    # 更新当前用户 node.js 环境下 corepack 激活的默认 pnpm
 corepack pnpm -v                   # 查看经过 corepack 解析后的 pnpm 版本
 pnpm -v                            # 查看当前 shell 直接执行 pnpm 时的版本
 ```
@@ -134,14 +134,14 @@ pnpm root -g            # 查看用户级全局包安装目录
 pnpm list -g --depth 0 | grep pnpm  # 检查 pnpm 自己是否也作为用户级全局包安装
 ```
 
-- 如果 `pnpm` 指向 `.../corepack/dist/pnpm.js`，用 `corepack install -g pnpm@latest-11` 更新
+- 如果 `pnpm` 指向 `.../corepack/dist/pnpm.js`，用 `corepack install -g pnpm@latest` 更新
 - 如果 `pnpm list -g --depth 0 | grep pnpm` 能看到 `pnpm`，优先用 `pnpm self-update` 更新
 
 如果 `pnpm bin -g` 或 `pnpm root -g` 提示 `global bin directory ... is not in PATH`，
 检查 `~/.zshrc` 的 pnpm 段落：
 
 ```bash
-# pnpm v11 的全局 CLI 可执行程序在 $PNPM_HOME/bin；如果 pnpm setup 生成了不同配置，以实际生成为准
+# pnpm 的全局 CLI 可执行程序在 $PNPM_HOME/bin；如果 pnpm setup 生成了不同配置，以实际生成为准
 export PNPM_HOME="$HOME/.local/share/pnpm"
 case ":$PATH:" in
   *":$PNPM_HOME/bin:"*) ;;
@@ -156,9 +156,9 @@ esac
 node.js runtime 不做自动更新，需要升级时手动安装和切换：
 
 ```bash
-# 24 是 2026-07 的 LTS major；以后升级时换成当前 Node.js LTS major
-fnm install 24
-fnm default 24
+# 26 是当前 LTS major；以后升级时换成当前 Node.js LTS major
+fnm install 26
+fnm default 26
 node -v
 ```
 
@@ -174,8 +174,8 @@ Linux 开发环境中的 node.js 工具应优先安装在用户目录下，注�
 
 ### 允许安装刚发布的版本
 
-pnpm 11 默认要求包发布满 1440 分钟（1 天）后才允许安装。若希望新版本发布后立即更新，
-将用户级 `minimumReleaseAge` 设置为 `0`：
+pnpm 可以用 `minimumReleaseAge`（单位为分钟）要求包发布满指定时间后才允许安装。
+若希望新版本发布后立即更新，将用户级 `minimumReleaseAge` 设置为 `0`：
 
 ```bash
 cd ~
