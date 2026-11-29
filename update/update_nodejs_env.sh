@@ -3,12 +3,13 @@ set -euo pipefail
 
 # 方案与适用范围
 # - Node.js 官网可分别选择版本管理器和包管理器，本脚本仅针对 fnm + pnpm 组合
-# - 首次安装 fnm、配置 shell 环境和启用 Corepack 需要手动完成，本脚本只更新已有环境
+# - 首次安装 fnm 和配置 shell 环境需要手动完成；Corepack/pnpm 缺失时脚本会补装
 # - fnm 可在用户目录中管理多个 Node.js 版本并按项目切换，无需 sudo 且不影响系统 Node.js
 # - pnpm 通过内容寻址存储复用依赖，通常可减少磁盘占用并加快依赖安装
 
 # 更新行为与安全边界
 # - 更新 fnm、Node.js LTS、Corepack/pnpm 和 pnpm 全局 CLI，并校验 fnm 发布包的 SHA-256
+# - 已安装的 fnm 比最新发布更新时跳过，避免把手动安装的版本降级
 # - dsh 单独通过 pnpm dlx 更新缓存并生成启动命令，不加入全局依赖，不修改 shell 配置
 # - 仅操作 HOME 内的用户级环境，不修改系统 Node.js、项目配置或项目依赖
 # - 在临时空目录中运行，检测到其他 Node.js 管理方案或异常路径时拒绝更新
@@ -18,6 +19,7 @@ readonly FNM_RELEASE_API="https://api.github.com/repos/Schniz/fnm/releases/lates
 FNM_INSTALL_DIR=""
 HOME_REAL=""
 NODE_INSTALL_DIR=""
+PNPM_BIN_DIR=""
 WORK_DIR=""
 
 unsupported_environment() {
@@ -28,45 +30,38 @@ unsupported_environment() {
   exit 1
 }
 
-# 检查脚本自身运行所必需的通用命令
+# 按检查阶段报告失败：unsupported 表示当前环境不受支持，其他值按普通错误处理
+fail_check() {
+  local mode="$1"
+  local message="$2"
+
+  if [[ "$mode" == "unsupported" ]]; then
+    unsupported_environment "$message"
+  fi
+  echo "error: $message" >&2
+  exit 1
+}
+
+# 检查命令是否可用；省略 mode 时按普通错误处理，unsupported 表示当前环境缺少该命令
 require_command() {
   local name="$1"
+  local mode="${2:-updated}"
 
   if ! command -v "$name" >/dev/null 2>&1; then
-    echo "error: required command is missing: $name" >&2
-    exit 1
+    fail_check "$mode" "required command is missing: $name"
   fi
 }
 
-# 检查受支持的 fnm + Corepack/pnpm 环境必须提供的命令
-require_supported_command() {
-  local name="$1"
-
-  if ! command -v "$name" >/dev/null 2>&1; then
-    unsupported_environment "required command is missing: $name"
-  fi
-}
-
+# 校验路径位于当前用户的 HOME 内；mode 与 fail_check 一致
 require_user_path() {
   local label="$1"
   local path="$2"
+  local mode="${3:-updated}"
   local resolved_path
 
   resolved_path="$(readlink -m "$path")"
   if [[ "$resolved_path" != "$HOME_REAL/"* ]]; then
-    echo "error: $label is outside the current user's home directory: $resolved_path" >&2
-    exit 1
-  fi
-}
-
-require_supported_user_path() {
-  local label="$1"
-  local path="$2"
-  local resolved_path
-
-  resolved_path="$(readlink -m "$path")"
-  if [[ "$resolved_path" != "$HOME_REAL/"* ]]; then
-    unsupported_environment "$label is outside the current user's home directory: $resolved_path"
+    fail_check "$mode" "$label is outside the current user's home directory: $resolved_path"
   fi
 }
 
@@ -79,50 +74,51 @@ require_user_command() {
   require_user_path "$name" "$command_path"
 }
 
+# 校验当前 node 由 fnm 管理的 Node.js 安装提供，并记录该安装目录供后续检查使用
+require_fnm_node() {
+  local error_mode="$1"
+  local node_path
+
+  require_command node "$error_mode"
+  node_path="$(readlink -f "$(command -v node)")"
+  if [[ "$node_path" != "$FNM_INSTALL_DIR"/node-versions/*/installation/bin/node ]]; then
+    fail_check "$error_mode" "node is not managed by the fnm installation: $node_path"
+  fi
+  NODE_INSTALL_DIR="$(dirname "$(dirname "$node_path")")"
+}
+
+# 使用 registry 的 latest dist-tag，解析失败时直接终止，避免误判为无需更新
+# 固定使用 npm：新装的 Node.js 版本在 corepack enable pnpm 之前没有 pnpm 命令
+registry_version() {
+  npm view "$1@latest" version --json | jq -er 'select(type == "string" and length > 0)'
+}
+
 # 校验当前 node、corepack 和可选的 pnpm 是否属于 fnm 管理的同一套 Node.js 环境
 # error_mode 控制环境检查与更新后检查的报错方式，validate_pnpm 决定是否校验 pnpm
 validate_active_runtime() {
   local error_mode="$1"
   local validate_pnpm="$2"
-  local require_runtime_command="require_command"
   local corepack_path
-  local node_path
   local pnpm_path
 
-  if [[ "$error_mode" == "unsupported" ]]; then
-    require_runtime_command="require_supported_command"
-  fi
+  require_fnm_node "$error_mode"
 
-  "$require_runtime_command" node
-  node_path="$(readlink -f "$(command -v node)")"
-  if [[ "$node_path" != "$FNM_INSTALL_DIR"/node-versions/*/installation/bin/node ]]; then
-    [[ "$error_mode" == "unsupported" ]] \
-      && unsupported_environment "node is not managed by the detected fnm installation: $node_path"
-    echo "error: updated node is not managed by fnm: $node_path" >&2
-    exit 1
-  fi
-  NODE_INSTALL_DIR="$(dirname "$(dirname "$node_path")")"
-
-  "$require_runtime_command" corepack
+  require_command corepack "$error_mode"
   corepack_path="$(readlink -f "$(command -v corepack)")"
   if [[ "$corepack_path" != "$NODE_INSTALL_DIR"/lib/node_modules/corepack/* ]]; then
-    [[ "$error_mode" == "unsupported" ]] \
-      && unsupported_environment "corepack is not provided by the active fnm Node.js installation: $corepack_path"
-    echo "error: updated corepack is outside the active fnm Node.js installation: $corepack_path" >&2
-    exit 1
+    fail_check "$error_mode" \
+      "corepack is not provided by the active fnm Node.js installation: $corepack_path"
   fi
 
   [[ "$validate_pnpm" == "yes" ]] || return 0
 
-  "$require_runtime_command" pnpm
+  require_command pnpm "$error_mode"
   pnpm_path="$(readlink -f "$(command -v pnpm)")"
   if [[ "$pnpm_path" != "$NODE_INSTALL_DIR"/lib/node_modules/corepack/* ]]; then
-    [[ "$error_mode" == "unsupported" ]] \
-      && unsupported_environment "pnpm is outside the active fnm Node.js installation: $pnpm_path"
-    echo "error: updated pnpm is outside the active fnm Node.js installation: $pnpm_path" >&2
-    exit 1
+    fail_check "$error_mode" "pnpm is outside the active fnm Node.js installation: $pnpm_path"
   fi
 
+  # 更新前 pnpm 可能尚未下载，比较版本可能触发 Corepack 的下载确认，因此只在更新后校验
   if [[ "$error_mode" != "unsupported" \
     && "$(pnpm --version)" != "$(corepack pnpm --version)" ]]; then
     echo "error: pnpm does not match the version selected by Corepack" >&2
@@ -136,61 +132,33 @@ validate_active_runtime() {
 # 其他模式用于更新后检查，发现路径越界或目录无法解析时按更新结果异常直接退出
 validate_pnpm_storage() {
   local error_mode="$1"
-  local pnpm_bin_dir
   local pnpm_global_dir
   local pnpm_store_dir
 
   export FNM_DIR="$FNM_INSTALL_DIR"
   export COREPACK_HOME="${COREPACK_HOME:-$HOME/.cache/node/corepack}"
   export PNPM_HOME="${PNPM_HOME:-$HOME/.local/share/pnpm}"
-  if [[ "$error_mode" == "unsupported" ]]; then
-    require_supported_user_path "FNM_DIR" "$FNM_DIR"
-    require_supported_user_path "COREPACK_HOME" "$COREPACK_HOME"
-    require_supported_user_path "PNPM_HOME" "$PNPM_HOME"
-  else
-    require_user_path "FNM_DIR" "$FNM_DIR"
-    require_user_path "COREPACK_HOME" "$COREPACK_HOME"
-    require_user_path "PNPM_HOME" "$PNPM_HOME"
-  fi
+  require_user_path "FNM_DIR" "$FNM_DIR" "$error_mode"
+  require_user_path "COREPACK_HOME" "$COREPACK_HOME" "$error_mode"
+  require_user_path "PNPM_HOME" "$PNPM_HOME" "$error_mode"
 
   pnpm_global_dir="$(pnpm root --global)" \
-    || {
-      [[ "$error_mode" == "unsupported" ]] \
-        && unsupported_environment "unable to resolve the pnpm global package directory"
-      echo "error: unable to resolve the pnpm global package directory" >&2
-      exit 1
-    }
-  pnpm_bin_dir="$(pnpm bin --global)" \
-    || {
-      [[ "$error_mode" == "unsupported" ]] \
-        && unsupported_environment "unable to resolve the pnpm global executable directory"
-      echo "error: unable to resolve the pnpm global executable directory" >&2
-      exit 1
-    }
+    || fail_check "$error_mode" "unable to resolve the pnpm global package directory"
+  PNPM_BIN_DIR="$(pnpm bin --global)" \
+    || fail_check "$error_mode" "unable to resolve the pnpm global executable directory"
   pnpm_store_dir="$(pnpm store path)" \
-    || {
-      [[ "$error_mode" == "unsupported" ]] \
-        && unsupported_environment "unable to resolve the pnpm store directory"
-      echo "error: unable to resolve the pnpm store directory" >&2
-      exit 1
-    }
-  if [[ "$error_mode" == "unsupported" ]]; then
-    require_supported_user_path "pnpm global directory" "$pnpm_global_dir"
-    require_supported_user_path "pnpm global bin directory" "$pnpm_bin_dir"
-    require_supported_user_path "pnpm store directory" "$pnpm_store_dir"
-  else
-    require_user_path "pnpm global directory" "$pnpm_global_dir"
-    require_user_path "pnpm global bin directory" "$pnpm_bin_dir"
-    require_user_path "pnpm store directory" "$pnpm_store_dir"
-  fi
+    || fail_check "$error_mode" "unable to resolve the pnpm store directory"
+  require_user_path "pnpm global directory" "$pnpm_global_dir" "$error_mode"
+  require_user_path "pnpm global bin directory" "$PNPM_BIN_DIR" "$error_mode"
+  require_user_path "pnpm store directory" "$pnpm_store_dir" "$error_mode"
 }
 
 validate_supported_environment() {
   local fnm_path
 
-  require_supported_command fnm
+  require_command fnm unsupported
   fnm_path="$(readlink -f "$(command -v fnm)")"
-  require_supported_user_path "fnm" "$fnm_path"
+  require_user_path "fnm" "$fnm_path" unsupported
   FNM_INSTALL_DIR="$(dirname "$fnm_path")"
 
   validate_active_runtime unsupported yes
@@ -229,7 +197,9 @@ update_fnm() {
   local asset_name
   local asset_url
   local candidate="${WORK_DIR}/fnm-extract/fnm"
+  local candidate_version
   local digest
+  local newest_version
   local release_json="${WORK_DIR}/fnm-release.json"
   local replacement="${FNM_INSTALL_DIR}/.fnm.new.$$"
   local current_version
@@ -243,7 +213,8 @@ update_fnm() {
   esac
 
   # 使用 GitHub API 返回的官方 SHA-256 摘要校验发布包，再原子替换 fnm
-  curl -fsSL "$FNM_RELEASE_API" -o "$release_json"
+  curl -fsSL --connect-timeout 15 --retry 3 --retry-delay 2 --retry-connrefused \
+    "$FNM_RELEASE_API" -o "$release_json"
   latest_version="$(jq -er '.tag_name | select(type == "string" and length > 0)' "$release_json")"
   latest_version="${latest_version#v}"
   current_version="$(fnm --version)"
@@ -252,18 +223,37 @@ update_fnm() {
     echo "fnm: $current_version matches latest release; skipping update."
     return 0
   fi
+  # 已安装版本比最新发布更新时保留现状，避免把手动安装的版本降级
+  if [[ "$current_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    newest_version="$(printf '%s\n%s\n' "$current_version" "$latest_version" | sort -V | tail -n1)"
+    if [[ "$newest_version" == "$current_version" ]]; then
+      echo "fnm: $current_version is newer than the latest published release $latest_version;" \
+        "skipping update."
+      return 0
+    fi
+  fi
   echo "Updating fnm: $current_version -> $latest_version..."
   asset_url="$(
     jq -er --arg name "$asset_name" \
-      '.assets[] | select(.name == $name) | .browser_download_url' "$release_json"
-  )"
+      '.assets[] | select(.name == $name) | .browser_download_url' "$release_json" 2>/dev/null
+  )" || {
+    echo "error: fnm release ${latest_version} has no asset named ${asset_name}" >&2
+    exit 1
+  }
   digest="$(
     jq -er --arg name "$asset_name" \
       '.assets[] | select(.name == $name) | .digest | select(startswith("sha256:")) | sub("^sha256:"; "")' \
-      "$release_json"
-  )"
-  curl -fL "$asset_url" -o "$archive"
-  printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --status
+      "$release_json" 2>/dev/null
+  )" || {
+    echo "error: fnm release asset ${asset_name} has no SHA-256 digest in the GitHub API response" >&2
+    exit 1
+  }
+  curl -fL --connect-timeout 15 --retry 3 --retry-delay 2 --retry-connrefused --max-time 600 \
+    "$asset_url" -o "$archive"
+  if ! printf '%s  %s\n' "$digest" "$archive" | sha256sum --check --status; then
+    echo "error: fnm release archive failed SHA-256 verification; nothing was installed" >&2
+    exit 1
+  fi
   mkdir -p "$(dirname "$candidate")"
   unzip -q "$archive" -d "$(dirname "$candidate")"
   [[ -f "$candidate" ]] || {
@@ -271,7 +261,12 @@ update_fnm() {
     exit 1
   }
   chmod 0755 "$candidate"
-  "$candidate" --version >/dev/null
+  candidate_version="$("$candidate" --version)"
+  candidate_version="${candidate_version#fnm }"
+  if [[ "$candidate_version" != "$latest_version" ]]; then
+    echo "error: downloaded fnm reports $candidate_version, expected $latest_version" >&2
+    exit 1
+  fi
   install -m 0755 "$candidate" "$replacement"
   mv -f "$replacement" "${FNM_INSTALL_DIR}/fnm"
 
@@ -288,7 +283,6 @@ update_fnm() {
 update_nodejs() {
   local corepack_path
   local current_version
-  local node_path
   local npm_path
   local npm_prefix
   local latest_version
@@ -296,6 +290,7 @@ update_nodejs() {
   local latest_corepack
 
   latest_version="$(fnm list-remote --lts --latest)"
+  # fnm 会附带 LTS 代号，例如 "v26.13.1 (Lithium)"，这里只保留版本号
   latest_version="${latest_version%% *}"
   if [[ ! "$latest_version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "error: invalid latest Node.js LTS version: $latest_version" >&2
@@ -319,13 +314,7 @@ update_nodejs() {
     fnm default "$current_version"
   fi
 
-  require_user_command node
-  node_path="$(readlink -f "$(command -v node)")"
-  if [[ "$node_path" != "$FNM_INSTALL_DIR"/node-versions/*/installation/bin/node ]]; then
-    echo "error: updated node is not managed by fnm: $node_path" >&2
-    exit 1
-  fi
-  NODE_INSTALL_DIR="$(dirname "$(dirname "$node_path")")"
+  require_fnm_node updated
 
   require_user_command npm
   npm_path="$(readlink -f "$(command -v npm)")"
@@ -339,7 +328,9 @@ update_nodejs() {
     exit 1
   fi
 
-  # Node.js 25 及后续版本不再内置 Corepack，缺失时通过当前 Node.js 的 npm 补装
+  # Node.js 25 及后续版本不再内置 Corepack，缺失时通过当前 Node.js 的 npm 补装。
+  # 这是脚本中唯一由 npm 管理的全局包：Corepack 必须位于 Node.js 安装目录内才能被 fnm
+  # 管理的 node/corepack/pnpm 校验识别，pnpm 无法安装到该位置。
   corepack_path="$(command -v corepack 2>/dev/null || true)"
   if [[ -n "$corepack_path" ]]; then
     corepack_path="$(readlink -f "$corepack_path")"
@@ -357,11 +348,6 @@ update_nodejs() {
   fi
 
   validate_active_runtime updated no
-}
-
-# 使用 registry 的 latest dist-tag，解析失败时直接终止，避免误判为无需更新
-registry_version() {
-  npm view "$1@latest" version --json | jq -er 'select(type == "string" and length > 0)'
 }
 
 update_global_packages() {
@@ -387,13 +373,11 @@ update_global_packages() {
 }
 
 update_pnpm() {
-  require_user_path "COREPACK_HOME" "$COREPACK_HOME"
-  require_user_path "PNPM_HOME" "$PNPM_HOME"
-
   local current_version
   local latest_version
   local pnpm_path
 
+  # 新装的 Node.js 版本没有 pnpm shim，先用 Corepack 补齐再比较版本
   latest_version="$(registry_version pnpm)"
   pnpm_path="$(command -v pnpm 2>/dev/null || true)"
   if [[ -z "$pnpm_path" || "$(readlink -f "$pnpm_path")" != \
@@ -426,6 +410,7 @@ sync_codex_daemon() {
   local was_running
   local daemon_path
   local daemon_log
+  local daemon_log_dir
   local ancestor
   local codex_home="${CODEX_HOME:-$HOME/.codex}"
   local socket="$codex_home/app-server-control/app-server-control.sock"
@@ -472,7 +457,10 @@ sync_codex_daemon() {
     while [[ "$ancestor" =~ ^[0-9]+$ && "$ancestor" -gt 1 ]]; do
       if [[ "/proc/$ancestor/exe" -ef "$daemon_path" ]]; then
         require_command setsid
-        daemon_log="$(mktemp "$HOME_REAL/codex-daemon-update.XXXXXX.log")"
+        # 日志写入 HOME 内的缓存目录，避免在 HOME 根目录累积临时文件
+        daemon_log_dir="$HOME_REAL/.cache/wm-config"
+        mkdir -p "$daemon_log_dir"
+        daemon_log="$(mktemp "$daemon_log_dir/codex-daemon-update.XXXXXX.log")"
         printf 'Syncing Codex daemon in a separate session. Update log: %s\n' "$daemon_log"
         setsid --fork --wait bash -euo pipefail -c \
           "$(declare -f apply_codex_daemon_update)"$'\n''cd /; apply_codex_daemon_update "$1"' \
@@ -514,12 +502,12 @@ apply_codex_daemon_update() {
 
 # 从 registry 解析最新版本，提前准备 dlx 缓存；启动命令使用本次解析的版本，直到下次统一更新
 update_dsh() {
-  local bin_dir
-  local launcher
-  local version
   local candidate="$WORK_DIR/dsh"
-  local marker="# Managed by wm-config: dsh dlx launcher"
   local installed_version
+  local launcher="${PNPM_BIN_DIR}/dsh"
+  local marker="# Managed by wm-config: dsh dlx launcher"
+  local replacement="${PNPM_BIN_DIR}/.dsh.new.$$"
+  local version
   # 与现有 dsh 安装使用的构建依赖一致；缓存刷新时启动命令也需要相同授权
   local -a dlx_args=(
     dlx
@@ -530,9 +518,7 @@ update_dsh() {
     --allow-build=protobufjs
   )
 
-  bin_dir="$(pnpm bin --global)"
-  require_user_path "dsh launcher directory" "$bin_dir"
-  launcher="$bin_dir/dsh"
+  require_user_path "dsh launcher directory" "$PNPM_BIN_DIR"
   if [[ -e "$launcher" || -L "$launcher" ]]; then
     if [[ -L "$launcher" ]] || ! grep -Fxq "$marker" "$launcher"; then
       echo "error: remove the old dsh installation with 'pnpm remove -g @deepseek-ai/dsh' first" >&2
@@ -541,7 +527,7 @@ update_dsh() {
   fi
 
   echo "Updating dsh in the isolated pnpm dlx cache..."
-  version="$(pnpm view @deepseek-ai/dsh@latest version --json | jq -er 'select(type == "string")')"
+  version="$(registry_version @deepseek-ai/dsh)"
   if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][a-zA-Z0-9.+-]+)?$ ]]; then
     echo "error: invalid dsh version returned by the registry: $version" >&2
     exit 1
@@ -563,8 +549,10 @@ update_dsh() {
     printf '%q ' pnpm "${dlx_args[@]}" "@deepseek-ai/dsh@$version"
     printf '"$@"\n'
   } >"$candidate"
-  mkdir -p "$bin_dir"
-  install -m 0755 "$candidate" "$launcher"
+  mkdir -p "$PNPM_BIN_DIR"
+  # 先写同目录临时文件再改名，避免安装中断时留下截断的启动命令
+  install -m 0755 "$candidate" "$replacement"
+  mv -f "$replacement" "$launcher"
   printf 'dsh dlx version: %s (%s)\n' "$version" "$launcher"
 }
 
@@ -593,6 +581,7 @@ show_environment() {
   show_tool npm
   show_tool corepack
   show_tool pnpm
+  show_tool dsh
 
   printf 'fnm node current: %s\n' "$(fnm current 2>/dev/null || echo unknown)"
 

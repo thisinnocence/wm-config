@@ -42,8 +42,9 @@ the current user's home directory.
 
 `update_nodejs_env.sh` checks fnm's latest GitHub release, the latest Node.js LTS, and registry `latest`
 versions for Corepack, pnpm, existing global CLI packages, and dsh. Matching versions skip installation;
-only differing versions are updated. Node.js stays on the LTS channel. Missing pnpm shims are still repaired,
-and the fnm default is aligned with the selected LTS when needed. Release checks require network access.
+only differing versions are updated, and an fnm newer than the latest published release is left untouched.
+Node.js stays on the LTS channel. Missing pnpm shims are still repaired, and the fnm default is aligned
+with the selected LTS when needed. Release checks require network access.
 The script then runs `codex --version`.
 It stops if the Codex command is missing, resolves outside the user's home directory, or fails to start.
 It also checks the separately managed Codex daemon when one is running. If its installed or running version
