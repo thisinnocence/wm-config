@@ -186,6 +186,8 @@ pnpm config get globalconfig      # 查看用户级配置文件路径
 
 本机配置文件为 `~/.config/pnpm/config.yaml`，上述命令会写入 `minimumReleaseAge: 0`。
 这里的 `--global` 表示当前用户的配置，不需要 `sudo`；项目的 `pnpm-workspace.yaml` 可以覆盖该默认值。
+不要把该设置写进全局包目录的 `pnpm-workspace.yaml`：pnpm 12.22+ 已弃用该位置，且其中的发布等待期设置
+对全局安装不生效（见下节）。
 此设置只取消安装和更新时的发布等待期，不会自动更新包。
 
 ### 查看和更新全局包
@@ -213,6 +215,36 @@ pnpm install -g @openai/codex@latest
 type -a codex
 codex --version
 ```
+
+### 全局构建批准与旧配置
+
+pnpm 12.22 起，全局包的构建批准（`allowBuilds` / `permissions`）保存在用户配置
+`~/.config/pnpm/config.yaml` 的 `globalPackagesConfig.permissions` 下。旧版 pnpm 会把批准写进全局包目录的
+`pnpm-workspace.yaml`（`$(pnpm root -g)/pnpm-workspace.yaml`）。pnpm 仍会读取该文件，但每次 `pnpm install -g`
+都会提示它已弃用，并且其中的 `minimumReleaseAge`、`minimumReleaseAgeExclude` 对全局安装不生效。
+
+从旧的全局安装迁移（例如曾全局安装 dsh，后来改用 `pnpm dlx`）时，先确认现有全局包不再依赖这些批准，
+再备份并删除该文件：
+
+```bash
+pnpm list -g --depth 0   # 确认现有全局包
+pnpm root -g             # 全局包目录；旧配置是其下的 pnpm-workspace.yaml
+mkdir -p ~/.cache/wm-config
+mv "$(pnpm root -g)/pnpm-workspace.yaml" ~/.cache/wm-config/pnpm-global-workspace.yaml.bak
+pnpm approve-builds -g   # 应只输出 "There are no packages awaiting approval"，且不再出现 WARN
+```
+
+如果仍需保留构建批准，把它们迁到用户配置，再删除旧文件：
+
+```yaml
+# ~/.config/pnpm/config.yaml
+globalPackagesConfig:
+  permissions:
+    node-pty:
+      build: true
+```
+
+没有待批准包时，`pnpm approve-builds -g --all` 不会自动迁移旧配置，只会打印警告后退出。
 
 ## 参考
 

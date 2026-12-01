@@ -58,10 +58,12 @@ trigger a daemon update.
 
 The script also resolves the latest `@deepseek-ai/dsh`, prepares its isolated `pnpm dlx` cache, and
 creates a `dsh` launcher in `pnpm bin -g`. The launcher uses the version selected by the last update; no shell
-configuration or manually maintained version is needed. dsh is excluded from the global package list, though
-upstream dependency warnings can still appear when its cache is installed or refreshed. When migrating an existing
-global installation, first run `pnpm remove -g @deepseek-ai/dsh`; pnpm removes its whole installation group,
-including any packages installed together with dsh.
+configuration or manually maintained version is needed. dsh is excluded from the global package list; installing
+or refreshing its cache can still print warnings from its dependencies. When migrating an existing global
+installation, first run `pnpm remove -g @deepseek-ai/dsh`; pnpm removes its whole installation group, including
+any packages installed together with dsh. pnpm 12.22+ also warns on every global install while the deprecated
+build-approval file from that older layout remains in the global directory; see
+[dev/nodejs.md](dev/nodejs.md#全局构建批准与旧配置) for the one-time cleanup.
 
 Chrome and Clash Verge already compare installed versions with their APT candidate or latest GitHub release
 before downloading/installing. The Python updater reuses uv's self-update dry-run and skips an up-to-date uv.
