@@ -223,7 +223,7 @@ pnpm 12.22 起，全局包的构建批准（`allowBuilds` / `permissions`）保�
 `pnpm-workspace.yaml`（`$(pnpm root -g)/pnpm-workspace.yaml`）。pnpm 仍会读取该文件，但每次 `pnpm install -g`
 都会提示它已弃用，并且其中的 `minimumReleaseAge`、`minimumReleaseAgeExclude` 对全局安装不生效。
 
-从旧的全局安装迁移（例如曾全局安装 dsh，后来改用 `pnpm dlx`）时，先确认现有全局包不再依赖这些批准，
+清理旧版 pnpm 的全局配置时，先确认现有全局包不再依赖这些批准，
 再备份并删除该文件：
 
 ```bash

@@ -41,7 +41,7 @@ System package scripts use `sudo`; user-level language environment scripts rejec
 the current user's home directory.
 
 `update_nodejs_env.sh` checks fnm's latest GitHub release, the latest Node.js LTS, and registry `latest`
-versions for Corepack, pnpm, existing global CLI packages, and dsh. Matching versions skip installation;
+versions for Corepack, pnpm, and global CLI packages including dsh. Matching versions skip installation;
 only differing versions are updated, and an fnm newer than the latest published release is left untouched.
 Node.js stays on the LTS channel. Missing pnpm shims are still repaired, and the fnm default is aligned
 with the selected LTS when needed. Release checks require network access.
@@ -56,14 +56,8 @@ printed log path so it can finish across the restart.
 A daemon that is absent or stopped is left untouched; the update never starts it. Matching versions do not
 trigger a daemon update.
 
-The script also resolves the latest `@deepseek-ai/dsh`, prepares its isolated `pnpm dlx` cache, and
-creates a `dsh` launcher in `pnpm bin -g`. The launcher uses the version selected by the last update; no shell
-configuration or manually maintained version is needed. dsh is excluded from the global package list; installing
-or refreshing its cache can still print warnings from its dependencies. When migrating an existing global
-installation, first run `pnpm remove -g @deepseek-ai/dsh`; pnpm removes its whole installation group, including
-any packages installed together with dsh. pnpm 12.22+ also warns on every global install while the deprecated
-build-approval file from that older layout remains in the global directory; see
-[dev/nodejs.md](dev/nodejs.md#全局构建批准与旧配置) for the one-time cleanup.
+The updater installs dsh with `pnpm add -g @deepseek-ai/dsh@<version>` when missing or when the registry
+has a different version. The installed package appears in `pnpm list -g --depth 0`.
 
 Chrome and Clash Verge already compare installed versions with their APT candidate or latest GitHub release
 before downloading/installing. The Python updater reuses uv's self-update dry-run and skips an up-to-date uv.
