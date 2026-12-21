@@ -33,6 +33,7 @@ Run update scripts individually according to the environment being maintained:
 | [`update_chrome.sh`](update/update_chrome.sh) | Install or update Google Chrome Stable |
 | [`update_clash_verge.sh`](update/update_clash_verge.sh) | Install or update the matching Clash Verge DEB package |
 | [`update_nodejs_env.sh`](update/update_nodejs_env.sh) | Update the user-level `fnm + Corepack/pnpm` environment |
+| [`update_omp.sh`](update/update_omp.sh) | Install or update the stable Oh My Pi standalone binary in `~/.local/bin` |
 | [`update_python_env.sh`](update/update_python_env.sh) | Update the user-level `uv` Python environment |
 | [`update_rust.sh`](update/update_rust.sh) | Update the user-level Rust toolchain and installed tools |
 
