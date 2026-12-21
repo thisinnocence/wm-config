@@ -67,11 +67,26 @@ OMP 才能加载 REA。
 REA 内置检查 JavaScript/Electron、网页、.NET、Go 二进制、版本控制产物、固件、模型文件等。
 分析编译后的原生二进制（ELF、PE、Mach-O）需要额外引擎：
 
-- Ghidra：需要 JDK 25+ 和 Ghidra 12.x（>= 12.2），设置 `GHIDRA_INSTALL_DIR`
+- **Ghidra 12.2**：开源反编译/反汇编工具，为 REA 提供原生二进制的伪代码、汇编、函数和调用图分析
 - Hopper：Linux x64 可用，免费 demo 模式下功能受限；可通过 `rea setup` 安装
 - IDA / Kuna / JADX：需要手动提供对应工具或环境变量，见 `rea doctor` 的提示
 
-WSL2 下需要在同一个 Linux 发行版里运行 Node.js、REA 和 provider，使用 Linux 路径。
+本环境已安装到用户目录：
+
+```text
+~/.local/opt/ghidra_12.2_PUBLIC    Ghidra 12.2（软链 ~/.local/opt/ghidra），官方 GitHub release
+~/.local/opt/jdk-25.0.5.1+2        Temurin JDK 25 LTS（软链 ~/.local/opt/jdk-25），Ghidra 12.2 要求 JDK 25+
+```
+
+通过环境变量指向安装目录，`rea setup` 会把它们写入 `~/.omp/agent/mcp.json` 的 `rea.env`：
+
+```bash
+export GHIDRA_INSTALL_DIR="$HOME/.local/opt/ghidra_12.2_PUBLIC"
+export JAVA_HOME="$HOME/.local/opt/jdk-25"
+```
+
+在终端直接运行 `rea` 或 `rea doctor --provider ghidra` 时，需要先在当前 shell 导出这两个变量
+（或加入 shell profile）。WSL2 下需要在同一个 Linux 发行版里运行 Node.js、REA 和 provider，使用 Linux 路径。
 
 ## 验证
 
