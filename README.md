@@ -20,6 +20,7 @@ My personal Linux development environment configuration, setup notes, and mainte
 | VS Code | [docs/dev/vscode.md](docs/dev/vscode.md)              |
 | Node.js | [docs/dev/nodejs.md](docs/dev/nodejs.md)              |
 | Python  | [docs/dev/python.md](docs/dev/python.md)              |
+| REA     | [docs/dev/rea.md](docs/dev/rea.md)                    |
 
 Because Vim configuration is somewhat complex, I maintain the Vim configuration in a separate code repository.
 
@@ -35,7 +36,8 @@ Run update scripts individually according to the environment being maintained:
 | [`update_nodejs_env.sh`](update/update_nodejs_env.sh) | Update the user-level `fnm + Corepack/pnpm` environment |
 | [`update_omp.sh`](update/update_omp.sh) | Install or update the stable Oh My Pi standalone binary in `~/.local/bin` |
 | [`update_python_env.sh`](update/update_python_env.sh) | Update the user-level `uv` Python environment |
-| [`update_rust.sh`](update/update_rust.sh) | Update the user-level Rust toolchain and installed tools |
+| [`update_rea.sh`](update/update_rea.sh)               | Update the pnpm-global REA CLI and refresh its OMP registration |
+| [`update_rust.sh`](update/update_rust.sh)             | Update the user-level Rust toolchain and installed tools |
 
 The scripts fail fast when their expected environment is not available. Read each script's header before running it.
 System package scripts use `sudo`; user-level language environment scripts reject root execution and keep changes under
@@ -59,6 +61,12 @@ trigger a daemon update.
 
 The updater installs dsh with `pnpm add -g @deepseek-ai/dsh@<version>` when missing or when the registry
 has a different version. The installed package appears in `pnpm list -g --depth 0`.
+
+`update_rea.sh` compares pnpm-global `rea-agents` with the registry `latest` version. When they differ it runs
+`pnpm add -g`, approves the Frida native build capability, and reruns `rea setup --client omp --yes` because
+the OMP MCP registration pins the versioned pnpm global directory. It then requires
+`rea doctor --client omp --skill` to report healthy; missing native analysis engines do not fail this check.
+Matching versions skip installation but still run the scoped readiness check.
 
 Chrome and Clash Verge already compare installed versions with their APT candidate or latest GitHub release
 before downloading/installing. The Python updater reuses uv's self-update dry-run and skips an up-to-date uv.
