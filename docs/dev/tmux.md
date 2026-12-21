@@ -7,6 +7,7 @@
 - 保留默认 prefix，降低和远程环境、服务器环境的差异
 - 使用 vim 风格 copy mode
 - 支持鼠标、true color、nvim focus event
+- 允许 omp 等工具穿透图形/通知转义，并把 pane title 转发到外层终端
 - 新建 window 和 pane 时继承当前路径
 - 提供快速 reload 和保存 pane history 的快捷键
 
@@ -32,6 +33,13 @@ set -g mouse on
 # For zsh, vim, and nvim true color
 set -g default-terminal "tmux-256color"
 set -as terminal-features ',xterm-256color:RGB'
+
+# Pass graphics/notification escapes through tmux (for omp and similar tools)
+set -g allow-passthrough on
+
+# Forward pane title to the outer terminal (omp working state)
+set -g set-titles on
+set -g set-titles-string "#{pane_title}"
 
 # For nvim
 set -sg escape-time 10
@@ -86,6 +94,19 @@ prefix + P    保存当前 pane history 到文件
 
 `prefix + P` 适合在排查问题、保存命令输出或记录远程会话现场时使用。
 默认文件是 `~/tmux.log`，执行时可以在提示里改成其他路径。
+
+### omp 配合
+
+omp 在 tmux 中默认使用 inline 模式，滚轮容易被 tmux copy mode 拦截；可切到 fullscreen，
+由 omp 自己滚动 transcript：
+
+```bash
+omp config set tui.screen fullscreen
+```
+
+fullscreen 模式下使用 `PgUp`/`PgDn`、`Ctrl+Home`/`Ctrl+End` 滚动，退出时会把 transcript
+写回终端。tmux 3.4 对 Kitty 内联图片支持有限，复杂图形显示不完美属预期，可配合
+`allow-passthrough on` 使用。
 
 ### true color 检查
 
