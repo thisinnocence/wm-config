@@ -4,8 +4,8 @@ Personal Linux development-environment configuration and maintenance scripts.
 
 ## Scope
 
-- `dev/` documents shared development tooling.
-- `ubuntu/` documents bare-metal Ubuntu Desktop setup.
+- `docs/dev/` documents shared development tooling.
+- `docs/ubuntu/` documents bare-metal Ubuntu Desktop setup.
 - `update/` contains user-invoked maintenance scripts.
 - Keep documentation aligned with the scripts and verified machine behavior.
 - When a change makes `README.md` inaccurate or incomplete, update it in the same change.

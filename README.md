@@ -4,22 +4,22 @@ My personal Linux development environment configuration, setup notes, and mainte
 
 ## Repository layout
 
-- `dev/`: shared development-tool configuration and setup notes
-- `ubuntu/`: bare-metal Ubuntu Desktop hardware, system, boot, and network notes
+- `docs/dev/`: shared development-tool configuration and setup notes
+- `docs/ubuntu/`: bare-metal Ubuntu Desktop hardware, system, boot, and network notes
 - `update/`: scripts for updating the system and user-level development environments
 - [`AGENTS.md`](AGENTS.md): repository-specific guidance for coding agents
 
 ## Development configuration
 
-| Tool    | Configuration                                  |
-| ------- | ---------------------------------------------- |
-| Vim     | <https://github.com/thisinnocence/vim>         |
-| Git     | [dev/git.md](dev/git.md)                       |
-| tmux    | [dev/tmux.md](dev/tmux.md)                     |
-| Zsh     | [dev/zsh.md](dev/zsh.md)                       |
-| VS Code | [dev/vscode.md](dev/vscode.md)                 |
-| Node.js | [dev/nodejs.md](dev/nodejs.md)                 |
-| Python  | [dev/python.md](dev/python.md)                 |
+| Tool    | Configuration                                         |
+| ------- | ----------------------------------------------------- |
+| Vim     | <https://github.com/thisinnocence/vim>                |
+| Git     | [docs/dev/git.md](docs/dev/git.md)                    |
+| tmux    | [docs/dev/tmux.md](docs/dev/tmux.md)                  |
+| Zsh     | [docs/dev/zsh.md](docs/dev/zsh.md)                    |
+| VS Code | [docs/dev/vscode.md](docs/dev/vscode.md)              |
+| Node.js | [docs/dev/nodejs.md](docs/dev/nodejs.md)              |
+| Python  | [docs/dev/python.md](docs/dev/python.md)              |
 
 Because Vim configuration is somewhat complex, I maintain the Vim configuration in a separate code repository.
 
