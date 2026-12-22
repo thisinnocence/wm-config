@@ -20,6 +20,7 @@ My personal Linux development environment configuration, setup notes, and mainte
 | VS Code | [docs/dev/vscode.md](docs/dev/vscode.md)              |
 | Node.js | [docs/dev/nodejs.md](docs/dev/nodejs.md)              |
 | Python  | [docs/dev/python.md](docs/dev/python.md)              |
+| OMP     | [docs/dev/omp.md](docs/dev/omp.md)                    |
 | REA     | [docs/dev/rea.md](docs/dev/rea.md)                    |
 
 Because Vim configuration is somewhat complex, I maintain the Vim configuration in a separate code repository.
