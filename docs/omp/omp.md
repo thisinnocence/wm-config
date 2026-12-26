@@ -1,5 +1,7 @@
 # OMP（Oh My Pi）
 
+Advisor 说明见 [omp-advisor.md](omp-advisor.md)。
+
 ## Auto Thinking
 
 `auto` 为每次请求选择当前模型的推理强度，主模型保持不变。
