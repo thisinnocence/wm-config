@@ -4,7 +4,7 @@ set -euo pipefail
 # 更新当前用户通过 pnpm 全局安装的 REA（Reverse Engineer Anything）
 # - 比较 pnpm 全局包 rea-agents 与 npm registry 的 latest 版本，一致时跳过安装
 # - 需要更新时在 HOME 下的临时空目录执行 pnpm add -g，并批准 Frida 原生构建脚本
-# - 包版本变化后重新运行 rea setup --client omp，刷新指向 pnpm 版本化目录的 MCP 注册
+# - 包版本变化或 MCP 注册路径失效时重新运行 rea setup --client omp，刷新 MCP 注册
 # - 使用 rea doctor --client omp --skill 校验 OMP 注册和 REA skill 是否就绪
 # - 仅支持 fnm + Corepack/pnpm 管理的用户级 Node.js 环境，禁止使用 sudo/root 运行
 # - 更新完成后显示 rea-agents 包版本和实际运行的 rea CLI 版本
@@ -153,6 +153,25 @@ refresh_setup() {
   echo "rea setup: OMP registration and skill refreshed."
 }
 
+registration_path_missing() {
+  local mcp_config="$HOME/.omp/agent/mcp.json"
+  local command_path
+  local script_path
+
+  if [[ ! -f "$mcp_config" ]]; then
+    return 0
+  fi
+  command_path="$(jq -r '.mcpServers.rea.command // empty' "$mcp_config")"
+  script_path="$(jq -r '.mcpServers.rea.args[0] // empty' "$mcp_config")"
+  if [[ -z "$command_path" || ! -x "$command_path" ]]; then
+    return 0
+  fi
+  if [[ -z "$script_path" || ! -f "$script_path" ]]; then
+    return 0
+  fi
+  return 1
+}
+
 verify_readiness() {
   local doctor_json
   local doctor_status=0
@@ -171,6 +190,9 @@ main() {
   preflight
   update_package
   if [[ "$PACKAGE_UPDATED" == "yes" ]]; then
+    refresh_setup
+  elif registration_path_missing; then
+    echo "MCP registration path is missing; refreshing OMP setup."
     refresh_setup
   fi
   verify_readiness

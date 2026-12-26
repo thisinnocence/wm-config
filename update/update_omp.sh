@@ -9,7 +9,7 @@ fi
 
 export PI_INSTALL_DIR="$HOME/.local/bin"
 if [[ -x "$PI_INSTALL_DIR/omp" ]]; then
-  "$PI_INSTALL_DIR/omp" update --stable
+  "$PI_INSTALL_DIR/omp" update --stable --plugins
 else
   installer="$(mktemp)"
   trap 'rm -f "$installer"' EXIT

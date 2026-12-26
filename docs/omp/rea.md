@@ -117,8 +117,10 @@ REA 自带的 `rea update` 只管理 npm 或 Bun 全局安装，不识别 pnpm �
 ```
 
 脚本比较 pnpm 全局包 `rea-agents` 与 registry `latest` 版本，版本不同时执行 `pnpm add -g`、
-批准 Frida 原生构建脚本，并重新运行 `rea setup --client omp --yes`；版本相同时跳过安装。
-最后通过 `rea doctor --client omp --skill` 校验 OMP 注册和 skill 就绪，并显示包版本与 CLI 版本。
+批准 Frida 原生构建脚本，并重新运行 `rea setup --client omp --yes`；版本相同时跳过安装，
+但 `~/.omp/agent/mcp.json` 中注册的 Node 或 `rea.mjs` 路径已失效时（例如升级 Node.js 后）
+仍会重新运行 `rea setup`。最后通过 `rea doctor --client omp --skill` 校验 OMP 注册和 skill 就绪，
+并显示包版本与 CLI 版本。
 
 pnpm 全局包目录路径包含版本号，升级后必须重新运行 `rea setup --client omp`，把注册刷新到新版本，
 再重启 OMP。`pnpm approve` 的授权在依赖更新后如再次询问，需要重新批准 Frida 构建。

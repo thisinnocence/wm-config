@@ -5,6 +5,7 @@ My personal Linux development environment configuration, setup notes, and mainte
 ## Repository layout
 
 - `docs/dev/`: shared development-tool configuration and setup notes
+- `docs/omp/`: OMP and REA configuration and setup notes
 - `docs/ubuntu/`: bare-metal Ubuntu Desktop hardware, system, boot, and network notes
 - `update/`: scripts for updating the system and user-level development environments
 - [`AGENTS.md`](AGENTS.md): repository-specific guidance for coding agents
@@ -20,8 +21,8 @@ My personal Linux development environment configuration, setup notes, and mainte
 | VS Code | [docs/dev/vscode.md](docs/dev/vscode.md)              |
 | Node.js | [docs/dev/nodejs.md](docs/dev/nodejs.md)              |
 | Python  | [docs/dev/python.md](docs/dev/python.md)              |
-| OMP     | [docs/dev/omp.md](docs/dev/omp.md)                    |
-| REA     | [docs/dev/rea.md](docs/dev/rea.md)                    |
+| OMP     | [docs/omp/omp.md](docs/omp/omp.md)                    |
+| REA     | [docs/omp/rea.md](docs/omp/rea.md)                    |
 
 Because Vim configuration is somewhat complex, I maintain the Vim configuration in a separate code repository.
 
@@ -35,7 +36,7 @@ Run update scripts individually according to the environment being maintained:
 | [`update_chrome.sh`](update/update_chrome.sh) | Install or update Google Chrome Stable |
 | [`update_clash_verge.sh`](update/update_clash_verge.sh) | Install or update the matching Clash Verge DEB package |
 | [`update_nodejs_env.sh`](update/update_nodejs_env.sh) | Update the user-level `fnm + Corepack/pnpm` environment |
-| [`update_omp.sh`](update/update_omp.sh) | Install or update the stable Oh My Pi standalone binary in `~/.local/bin` |
+| [`update_omp.sh`](update/update_omp.sh) | Install or update the stable Oh My Pi standalone binary in `~/.local/bin` and its plugins |
 | [`update_python_env.sh`](update/update_python_env.sh) | Update the user-level `uv` Python environment |
 | [`update_rea.sh`](update/update_rea.sh)               | Update the pnpm-global REA CLI and refresh its OMP registration |
 | [`update_rust.sh`](update/update_rust.sh)             | Update the user-level Rust toolchain and installed tools |
@@ -67,7 +68,8 @@ has a different version. The installed package appears in `pnpm list -g --depth 
 `pnpm add -g`, approves the Frida native build capability, and reruns `rea setup --client omp --yes` because
 the OMP MCP registration pins the versioned pnpm global directory. It then requires
 `rea doctor --client omp --skill` to report healthy; missing native analysis engines do not fail this check.
-Matching versions skip installation but still run the scoped readiness check.
+Matching versions skip installation but still run the scoped readiness check. A missing registered Node.js or
+`rea.mjs` path, such as after a Node.js upgrade, also triggers `rea setup --client omp --yes` before the check.
 
 Chrome and Clash Verge already compare installed versions with their APT candidate or latest GitHub release
 before downloading/installing. The Python updater reuses uv's self-update dry-run and skips an up-to-date uv.
