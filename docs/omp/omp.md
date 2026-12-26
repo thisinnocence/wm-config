@@ -18,3 +18,13 @@ OMP 通过 `judge` 角色评估问题有多难，主要看解法是否明确。
 
 参考 [OMP 分类器源码](https://github.com/can1357/oh-my-pi/blob/v19.8.6/packages/coding-agent/src/auto-thinking/classifier.ts)
 和 [DeepSeek 思考模式](https://api-docs.deepseek.com/guides/thinking_mode/)。
+
+## 外部编辑器
+
+OMP 的 `Ctrl+G`（编辑输入草稿）和 `Alt+G` / `/local`（编辑会话 `local://` 文件）使用
+`VISUAL` / `EDITOR` 环境变量。在 `~/.zshrc` 中设置：
+
+```zsh
+export VISUAL=vim
+export EDITOR=vim
+```
