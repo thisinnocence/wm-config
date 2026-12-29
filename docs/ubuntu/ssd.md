@@ -75,6 +75,30 @@ sudo udevadm trigger --name-match=/dev/nvme0n1p3 --name-match=/dev/nvme0n1p4 --n
 findmnt -t ntfs,ntfs3,fuseblk,exfat,vfat -o TARGET,SOURCE,FSTYPE,OPTIONS
 ```
 
+## 根分区挂载与 TRIM
+
+根分区 `/etc/fstab` 当前使用 `noatime`：
+
+```text
+/dev/disk/by-uuid/057adfa3-11d6-4cdf-9cd6-f74537e7efe6 / ext4 defaults,noatime 0 1
+```
+
+`noatime` 避免读取文件时更新访问时间，减少 SSD 元数据写入；`/boot/efi` 保持 `defaults`。
+不要增加 `discard` 挂载选项，本机已启用每周执行一次的 `fstrim.timer`：
+
+```bash
+findmnt -no OPTIONS /
+systemctl is-enabled fstrim.timer
+```
+
+修改 `/etc/fstab` 后先检查，再重载 systemd 并重新挂载：
+
+```bash
+sudo findmnt --verify
+sudo systemctl daemon-reload
+sudo mount -o remount /
+```
+
 ## 临时只读访问 Windows 分区
 
 不建议日常访问。确实需要时只读挂载：

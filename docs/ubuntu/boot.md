@@ -99,11 +99,42 @@ sudo chmod -x /etc/grub.d/20_memtest86+
 sudo update-grub
 ```
 
+当前本机验证结果：`20_memtest86+` 已是 `-rw-r--r--`（未启用），`06_windows` 可执行，
+`/boot/grub/grub.cfg` 顶层菜单为 Windows -> Ubuntu -> Ubuntu advanced。
+
 说明：
 
 - `06_windows` 排在 `10_linux` 前面，所以 Windows 显示在 Ubuntu 前面
 - `GRUB_DISABLE_OS_PROBER=true` 是为了避免 `30_os-prober` 再自动生成重复的 Windows 项
 - 不要直接编辑 `/boot/grub/grub.cfg`，它是生成文件
+
+## 关闭 KHO
+
+Ubuntu 26.04 的 generic kernel 默认启用 Kexec HandOver（`CONFIG_KEXEC_HANDOVER_ENABLE_DEFAULT=y`）。
+KHO 启动时可能预留 CMA scratch 内存，GPU/pinned memory 分配无法使用，并可能打印
+`KHO: Failed to reserve lowmem scratch buffer`。本机不使用 kexec live update，通过
+`/etc/default/grub.d/kho-off.cfg` 关闭：
+
+```bash
+GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX kho=off"
+```
+
+使用 `GRUB_CMDLINE_LINUX` 可同时覆盖普通启动项和 recovery 项。这只关闭 KHO，不影响
+kdump 的 `crashkernel` 预留。应用并检查：
+
+```bash
+sudo update-grub
+grep -m1 'linux.*vmlinuz' /boot/grub/grub.cfg
+```
+
+重启后确认内核参数生效：
+
+```bash
+grep -o 'kho=[^ ]*' /proc/cmdline
+```
+
+参考：[LP: #2171297](https://bugs.launchpad.net/ubuntu/+source/linux/+bug/2171297)、
+[LP: #2152152](https://bugs.launchpad.net/ubuntu/+source/linux/+bug/2152152)。
 
 ## 配置 UEFI 先进入 GRUB
 

@@ -6,7 +6,9 @@
 
 部分终端 app 会自动继承 proxy variables；也可以在 shell 里显式维护开关函数。
 
-下面配置可以加入 `~/.zshrc`。需要代理时执行 `proxy`，不需要时执行 `unproxy`。末尾调用一次 `proxy`，表示新开的 shell 默认启用代理；如果不想默认启用，可以删掉最后一行。
+下面配置可以加入 `~/.zshrc`。需要代理时执行 `proxy`，不需要时执行 `unproxy`。
+当前本机 `~/.zshrc` 只定义这两个函数，没有自动调用；Clash Verge 没运行时不会因为
+环境变量残留而让所有 CLI 卡在代理上。如果确实需要新 shell 默认启用，可在文件末尾再加一行 `proxy`。
 
 ```bash
 proxy() {
@@ -27,8 +29,6 @@ unproxy() {
   unset NO_PROXY no_proxy
   echo "Proxy disabled"
 }
-
-proxy
 ```
 
 说明：
@@ -37,9 +37,10 @@ proxy
 - SSH 不会读取这些变量，GitHub SSH 需要单独配置
 - apt 当前不配置 proxy，直接使用 mirror
 
-### WSL autoProxy 和 ALL_PROXY
+### 附：WSL autoProxy 和 ALL_PROXY（非本机物理 Ubuntu）
 
-如果 Windows 的 `.wslconfig` 开启了 `autoProxy=true`，WSL 通常会自动继承 Windows 系统代理，并生成：
+以下仅适用于 WSL，不适用于本机物理 Ubuntu。如果 Windows 的 `.wslconfig` 开启了
+`autoProxy=true`，WSL 通常会自动继承 Windows 系统代理，并生成：
 
 ```bash
 HTTP_PROXY=http://127.0.0.1:7897
@@ -99,6 +100,9 @@ Hi thisinnocence! You've successfully authenticated, but GitHub does not provide
 ```text
 /etc/apt/sources.list.d/cdrom.sources.disabled
 ```
+
+安装器留下的空 `original.list` 和 `ubuntu.sources.curtin.orig` 已清理；当前目录只保留
+生效的 `ubuntu.sources`、`vscode.sources`、`google-chrome.sources` 和上面的禁用文件。
 
 当前 Ubuntu source 使用 Aliyun mirror，security source 保持 Ubuntu 官方：
 

@@ -64,6 +64,32 @@ sudo apt install -y fcitx5 fcitx5-chinese-addons fcitx5-config-qt fcitx5-fronten
 im-config -n fcitx5
 ```
 
+当前输入法环境变量来自 `~/.config/environment.d/im-fcitx5.conf`：
+
+```bash
+XMODIFIERS=@im=fcitx
+QT_IM_MODULE=fcitx
+QT_IM_MODULES=wayland;fcitx
+```
+
+`~/.pam_environment` 同时保留这些变量供 GDM/PAM 登录环境使用。PAM 会把 `@` 当作
+PAM item 前缀，因此该文件里的 `XMODIFIERS` 必须写成：
+
+```bash
+XMODIFIERS	DEFAULT=\@im=fcitx
+```
+
+否则登录日志会出现
+`pam_env(gdm-password:session): Expandable variables must be wrapped in {} <@im=fcitx>`
+并忽略该变量。
+
+检查：
+
+```bash
+cat ~/.xinputrc
+systemctl --user show-environment | rg 'XMODIFIERS|QT_IM'
+```
+
 注销重登后打开 `Fcitx 5 Configuration`，添加 `Pinyin`。如果列表中看不到 Pinyin，取消 `Only Show Current Language` 后再搜索。
 
 常见处理：

@@ -8,9 +8,13 @@
 
 ```text
 GPU: NVIDIA GeForce RTX 4060 Ti
-Driver: 595.71.05
-Recommended package: nvidia-driver-595-open
+Driver: 595.112.07
+Installed package: nvidia-driver-595-open
+Recommended package: nvidia-driver-620-open
 ```
+
+`ubuntu-drivers devices` 当前推荐 `nvidia-driver-620-open`。升级驱动必须重启，
+不要在图形会话里只升级用户态库而不重启，否则运行中的内核模块仍是旧版本。
 
 检查推荐驱动：
 
@@ -29,6 +33,20 @@ reboot
 
 ```bash
 nvidia-smi
+```
+
+驱动包生成的 `/etc/modprobe.d/nvidia-graphics-drivers-kms.conf` 当前包含：
+
+```text
+options nvidia_drm modeset=1
+options nvidia NVreg_PreserveVideoMemoryAllocations=1
+options nvidia NVreg_TemporaryFilePath=/var
+```
+
+检查 suspend/resume 参数：
+
+```bash
+grep -E 'PreserveVideoMemoryAllocations|DynamicPowerManagement' /proc/driver/nvidia/params
 ```
 
 ## Display
@@ -86,6 +104,23 @@ reboot
 cat /sys/module/rtw89_pci/parameters/disable_clkreq
 cat /sys/module/rtw89_pci/parameters/disable_aspm_l1
 ```
+
+另外，本机已关闭 NetworkManager 的 Wi-Fi power save，减少 `rtw89` 在空闲/唤醒时的异常。
+配置在 `/etc/NetworkManager/conf.d/wifi-powersave-off.conf`：
+
+```text
+[connection]
+wifi.powersave = 2
+```
+
+应用并检查：
+
+```bash
+sudo systemctl restart NetworkManager
+iw dev wlp4s0 get power_save   # 期望 Power save: off
+```
+
+需要恢复系统默认省电时删除该文件并重启 NetworkManager。
 
 排查上一轮启动日志：
 

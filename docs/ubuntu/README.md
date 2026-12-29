@@ -1,6 +1,6 @@
 # Ubuntu 双系统配置
 
-本目录记录这台机器的 `Windows + Ubuntu 26.04 LTS` 双系统配置。目标是能快速恢复当前状态。
+本目录记录这台机器的 `Windows + Ubuntu 26.04.1 LTS` 双系统配置。目标是能快速恢复当前状态。
 
 当前目标状态：
 
@@ -17,6 +17,23 @@
 3. [ssd.md](ssd.md): 隐藏 Windows 分区，必要时只读挂载
 4. [desktop.md](desktop.md): 配置桌面、字体、输入法、Dock、终端
 5. [proxy.md](proxy.md): 可选，配置 Clash Verge proxy、GitHub SSH proxy、apt source
+
+## 当前机器已应用的优化
+
+- 根分区 ext4 使用 `noatime`，`fstrim.timer` 保持启用
+- NetworkManager 关闭 Wi-Fi power save，降低 `rtw89` 电源管理相关异常
+- GRUB 内核参数加入 `kho=off`（重启后生效），避免 KHO scratch 预留占用 GPU/pinned memory
+- APT 缓存已清理，`/etc/apt/sources.list.d` 只保留生效的源和 `cdrom.sources.disabled`
+- `~/.pam_environment` 的 `XMODIFIERS` 使用 `\@im=fcitx`，避免 PAM 展开错误
+- `~/.zshrc` 的 `ALL_PROXY` 使用 `socks5://`，代理由 `proxy` / `unproxy` 手动开关
+
+检查：
+
+```bash
+findmnt -no OPTIONS /
+systemctl is-enabled fstrim.timer
+iw dev wlp4s0 get power_save
+```
 
 快速检查：
 
