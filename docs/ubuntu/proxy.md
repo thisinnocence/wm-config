@@ -104,15 +104,19 @@ Hi thisinnocence! You've successfully authenticated, but GitHub does not provide
 安装器留下的空 `original.list` 和 `ubuntu.sources.curtin.orig` 已清理；当前目录只保留
 生效的 `ubuntu.sources`、`vscode.sources`、`google-chrome.sources` 和上面的禁用文件。
 
-当前 Ubuntu source 使用 Aliyun mirror，security source 保持 Ubuntu 官方：
+当前 Ubuntu source 和 security source 都使用 SJTU mirror：
 
 ```text
-URIs: https://mirrors.aliyun.com/ubuntu/
+URIs: https://ftp.sjtu.edu.cn/ubuntu/
 Suites: resolute resolute-updates resolute-backports
 
-URIs: http://security.ubuntu.com/ubuntu/
+URIs: https://ftp.sjtu.edu.cn/ubuntu/
 Suites: resolute-security
 ```
+
+之前使用 Aliyun mirror 时，curl 通过 HTTP/2 下载可达 8–14MB/s，但 APT 使用 HTTP/1.1，
+被限速到约 40KB/s。SJTU mirror 在 HTTP/1.1 下实测 9–15MB/s，APT 下载 620 大包约
+13.6MB/s。APT 仍通过 `/usr/share/keyrings/ubuntu-archive-keyring.gpg` 校验包签名。
 
 检查 apt 没有 proxy：
 

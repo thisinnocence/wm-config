@@ -8,12 +8,13 @@
 
 ```text
 GPU: NVIDIA GeForce RTX 4060 Ti
-Driver: 595.112.07
-Installed package: nvidia-driver-595-open
-Recommended package: nvidia-driver-620-open
+Driver: 620.85.02
+Installed package: nvidia-driver-620-open
+HWE module package: linux-modules-nvidia-620-open-generic-hwe-26.04
 ```
 
-`ubuntu-drivers devices` 当前推荐 `nvidia-driver-620-open`。升级驱动必须重启，
+当前已升级到 `620.85.02`，`ubuntu-drivers devices` 仍把 `nvidia-driver-620-open` 标为推荐。
+升级驱动必须重启，
 不要在图形会话里只升级用户态库而不重启，否则运行中的内核模块仍是旧版本。
 
 检查推荐驱动：
@@ -22,10 +23,10 @@ Recommended package: nvidia-driver-620-open
 ubuntu-drivers devices
 ```
 
-安装推荐驱动：
+安装推荐驱动和 HWE 预编译模块（避免 DKMS 编译）：
 
 ```bash
-sudo ubuntu-drivers install
+sudo apt install nvidia-driver-620-open linux-modules-nvidia-620-open-generic-hwe-26.04
 reboot
 ```
 
