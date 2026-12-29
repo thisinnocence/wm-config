@@ -178,7 +178,14 @@ theme = Ubuntu
 # 光标用方块
 cursor-style = block
 cursor-style-blink = false
+
+# Ghostty 的 shell integration 默认会在提示符处把光标改成 bar，覆盖 cursor-style
+shell-integration-features = no-cursor
 ```
+
+注：如果希望光标在提示符处也保持块状，必须保留 `shell-integration-features = no-cursor`。
+该项只关闭 shell integration 的 `cursor` 特性，其余默认特性（`title`、`path` 等）保持不变。
+修改后按 `Ctrl+Shift+,` 重载配置，并新开一个终端窗口或标签页让 shell integration 生效。
 
 ## VS Code
 
