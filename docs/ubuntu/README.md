@@ -23,6 +23,7 @@
 - 根分区 ext4 使用 `noatime`，`fstrim.timer` 保持启用
 - NetworkManager 关闭 Wi-Fi power save，降低 `rtw89` 电源管理相关异常
 - GRUB 内核参数加入 `kho=off`（重启后生效），避免 KHO scratch 预留占用 GPU/pinned memory
+- 屏蔽 GNOME 冗余的 IBus user service，`org.freedesktop.IBus` 由 Fcitx5 提供
 - APT 缓存已清理，`/etc/apt/sources.list.d` 只保留生效的源和 `cdrom.sources.disabled`
 - `~/.pam_environment` 的 `XMODIFIERS` 使用 `\@im=fcitx`，避免 PAM 展开错误
 - `~/.zshrc` 的 `ALL_PROXY` 使用 `socks5://`，代理由 `proxy` / `unproxy` 手动开关

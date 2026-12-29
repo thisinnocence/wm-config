@@ -99,6 +99,26 @@ systemctl --user show-environment | rg 'XMODIFIERS|QT_IM'
 - 如果只看到汉字、看不到拼音预编辑串，在 `Fcitx 5 Configuration -> Global Options` 关闭 `Client Preedit`
 - VS Code 全局搜索 `Ctrl+Shift+F` 如果被 Fcitx5 简繁转换占用，就在 Fcitx5 GUI 里修改或禁用该快捷键
 
+Ubuntu 26.04 的 GNOME 会话默认仍会启动 `org.freedesktop.IBus.session.GNOME.service`。使用 Fcitx5 时，
+Fcitx5 的 `ibusfrontend` 会占用 `org.freedesktop.IBus`，导致该服务报
+`current session already has an ibus-daemon` 并进入 failed。本机已屏蔽这个冗余服务：
+
+```bash
+systemctl --user mask org.freedesktop.IBus.session.GNOME.service
+systemctl --user stop org.freedesktop.IBus.session.GNOME.service
+systemctl --user reset-failed
+```
+
+检查：
+
+```bash
+systemctl --user --failed
+busctl --user list | rg 'org.freedesktop.IBus'
+```
+
+`org.freedesktop.IBus` 应归属于 `fcitx5`。如果以后改用 IBus，需要先执行
+`systemctl --user unmask org.freedesktop.IBus.session.GNOME.service`。
+
 重启 Fcitx5：
 
 ```bash
