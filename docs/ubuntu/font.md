@@ -21,6 +21,12 @@ mkdir -p ~/.config/fontconfig/conf.d
 cp -i docs/ubuntu/20-chinese-font.conf ~/.config/fontconfig/conf.d/
 ```
 
+文件名前缀 `20` 遵循 Fontconfig 约定。Fontconfig 只会自动加载以数字开头、以 `.conf` 结尾的文件，
+并按文件名排序，因此系统配置用 `10` 表示 hinting、`20` 表示 unhint、`30` 及以后表示 alias。
+本仓库沿用该习惯：`10-chrome-font.conf` 专用于 Chrome，`20-chinese-font.conf` 用于通用中文规则，
+两者在用户 `conf.d` 目录内按顺序加载。用户级 `conf.d` 由系统 `50-user.conf` 整块引入，
+所以这里的 `20` 只决定用户目录内文件的相对顺序，不会排在系统 `30`、`45`、`69` 等规则之前。
+
 重新启动相关应用。若 GNOME Shell 仍使用旧字体，保存工作后注销并重新登录。
 
 ## 字体选择
