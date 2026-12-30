@@ -216,6 +216,46 @@ type -a codex
 codex --version
 ```
 
+### Codex app-server daemon 排障
+
+Codex TUI 只是客户端，账号查询和会话创建通过 unix socket 交给常驻的
+Codex app-server daemon 执行。daemon 双 fork 后由 `systemd --user` 托管，
+**启动时从当时 shell 继承的环境变量（proxy、seccomp 等）会一直保留**，
+之后的 shell 环境变化不会影响它。
+
+daemon 没有代理环境时，TUI 启动报：
+
+```text
+Error: account/read failed: account/read failed: workspace routing discovery timed out (code -32603)
+```
+
+此时在已开启代理的正常终端里重启 daemon：
+
+```bash
+codex app-server daemon restart
+```
+
+不要在带 seccomp 的沙箱命令环境中重启或启动 daemon（例如 OMP 的沙箱化 bash）。
+seccomp 过滤器会跨 fork/exec 继承且无法移除，受影响的 daemon 在新建会话时报：
+
+```text
+thread-store internal error: Function not implemented (os error 38) (code -32603)
+```
+
+遇到时先在正常终端停止该 daemon（`codex app-server daemon stop`），再重新执行
+`codex` 或 `codex app-server daemon restart`。
+
+确认运行中的 daemon 状态：
+
+```bash
+daemon_pid="$(pgrep -f 'app-server --managed-daemon' | head -1)"
+codex app-server daemon version
+tr '\0' '\n' < "/proc/$daemon_pid/environ" | grep -i proxy
+grep -E 'Seccomp|NoNewPrivs' "/proc/$daemon_pid/status"
+```
+
+正常应有代理变量且 `Seccomp: 0`、`NoNewPrivs: 0`。
+
 ### 全局构建批准与旧配置
 
 pnpm 12.22 起，全局包的构建批准（`allowBuilds` / `permissions`）保存在用户配置

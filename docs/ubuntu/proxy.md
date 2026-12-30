@@ -6,9 +6,9 @@
 
 部分终端 app 会自动继承 proxy variables；也可以在 shell 里显式维护开关函数。
 
-下面配置可以加入 `~/.zshrc`。需要代理时执行 `proxy`，不需要时执行 `unproxy`。
-当前本机 `~/.zshrc` 只定义这两个函数，没有自动调用；Clash Verge 没运行时不会因为
-环境变量残留而让所有 CLI 卡在代理上。如果确实需要新 shell 默认启用，可在文件末尾再加一行 `proxy`。
+下面配置可以加入 `~/.zshrc`。当前本机 `~/.zshrc` 定义这两个函数，并在文件末尾调用
+`proxy`，所以每个新 shell 默认启用代理；需要临时关闭时执行 `unproxy`。
+因此需要保持 Clash Verge 运行（监听 `127.0.0.1:7897`），否则新 shell 里的 CLI 可能卡在代理上。
 
 ```bash
 proxy() {
@@ -34,6 +34,8 @@ unproxy() {
 说明：
 
 - `curl`、Git HTTPS 等 CLI 会读取这些环境变量
+- 长期运行的后台进程（如 Codex app-server daemon）只在启动时继承环境变量，需在开启代理的 shell 里重启；
+  见 [nodejs.md](../dev/nodejs.md) 的 Codex app-server daemon 排障
 - SSH 不会读取这些变量，GitHub SSH 需要单独配置
 - apt 当前不配置 proxy，直接使用 mirror
 
