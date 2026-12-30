@@ -1,0 +1,6 @@
+{
+  "uuid": "dsh-start-size@local",
+  "name": "DeepSeek Harness Startup Size",
+  "description": "Open DeepSeek Harness at 1708 × 1159 without locking subsequent resizes.",
+  "shell-version": ["50"]
+}

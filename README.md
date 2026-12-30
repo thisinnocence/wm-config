@@ -8,6 +8,7 @@ My personal Linux development environment configuration, setup notes, and mainte
 - `docs/omp/`: OMP and REA configuration and setup notes
 - `docs/ubuntu/`: bare-metal Ubuntu Desktop hardware, system, [fonts](docs/ubuntu/font.md), boot, and network notes,
   including [Clash Verge proxy and window settings](docs/ubuntu/proxy.md)
+  and [DSH desktop startup size](docs/ubuntu/desktop.md#dsh-启动窗口大小)
 - `update/`: scripts for updating the system and user-level development environments
 - [`AGENTS.md`](AGENTS.md): repository-specific guidance for coding agents
 

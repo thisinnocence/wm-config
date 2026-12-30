@@ -222,6 +222,38 @@ font-codepoint-map = U+3000-U+303F,U+3400-U+4DBF,U+4E00-U+9FFF,U+F900-U+FAFF,U+F
 该项只关闭 shell integration 的 `cursor` 特性，其余默认特性（`title`、`path` 等）保持不变。
 修改后按 `Ctrl+Shift+,` 重载配置，并新开一个终端窗口或标签页让 shell integration 生效。
 
+## DSH 启动窗口大小
+
+DeepSeek Harness 桌面版 `0.4.0-rc.2` 的初始窗口固定为 `1280 × 820`，没有对应的配置项。
+在 GNOME 50 / Wayland 下使用[本地扩展](dsh-start-size@local/)将主窗口调整为 `1708 × 1159`
+逻辑像素（不含阴影）。窗口显示时只调整一次，之后可以自由拖动缩放，不记忆新尺寸。
+如果显示器工作区更小，扩展会按可用宽高限制窗口大小。
+
+从仓库根目录安装到当前用户，不需要修改 AppImage：
+
+```bash
+src=docs/ubuntu/dsh-start-size@local
+dest="$HOME/.local/share/gnome-shell/extensions/dsh-start-size@local"
+install -Dm644 -t "$dest" "$src/metadata.json" "$src/extension.js"
+```
+
+首次安装后先注销并重新登录，让 GNOME 发现扩展，再执行：
+
+```bash
+gnome-extensions enable dsh-start-size@local
+gnome-extensions info dsh-start-size@local
+```
+
+确认扩展已启用，完全退出并重新打开 DSH。要调整默认宽高，修改
+[extension.js](dsh-start-size@local/extension.js) 中的 `1708` 和 `1159`，重新安装并注销重登。
+升级 GNOME 大版本后需重新确认[版本兼容性](dsh-start-size@local/metadata.json)。
+
+恢复 DSH 默认启动尺寸：
+
+```bash
+gnome-extensions disable dsh-start-size@local
+```
+
 ## VS Code
 
 VS Code 建议使用 Microsoft 官方 `.deb` / apt 源版本，不建议使用 snap 版。
