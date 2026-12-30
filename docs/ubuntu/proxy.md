@@ -63,28 +63,42 @@ export all_proxy="$ALL_PROXY"
 
 ## 固定 Clash Verge 启动窗口大小（可选）
 
-本机在 GNOME Wayland 下测得窗口大小为 1842 × 1251 逻辑像素。GTK 报告的缩放倍数为 2，
-因此在 `window_state.json` 中写入 3684 × 2502，并关闭最大化和全屏。已核对保存值，
-尚未重启应用验证实际显示尺寸。其他机器请按实际 GTK 缩放倍数调整 service 中的宽高。
+本机在 GNOME Wayland 下将主窗口设为 **1842 × 1251 逻辑像素**。Clash Verge Rev 2.6.0
+即使已保存目标尺寸，首次显示时仍可能使用默认的 940 × 700，因此需要同时配置两项：
 
-[clash-verge-size.path](clash-verge-size.path) 监视窗口状态文件。每次文件变化后，
-[clash-verge-size.service](clash-verge-size.service) 只在目标字段有差异时写回。
-使用时仍可调整窗口大小，下次启动时会使用固定值。
+- [clash-verge-window.service](clash-verge-window.service) 在图形会话中运行
+  [窗口监听脚本](clash-verge-window.py)，通过 AT-SPI 在主窗口创建时临时设置 GTK 最小尺寸，
+  750 毫秒后解除限制，之后仍可手动缩小。需要 `python3-gi` 和 `gir1.2-atspi-2.0`。
+- [clash-verge-size.path](clash-verge-size.path) 监视 `window_state.json`，
+  由 [clash-verge-size.service](clash-verge-size.service) 写入应用恢复窗口时使用的尺寸，
+  并关闭最大化和全屏。本机 GTK 缩放倍数为 2，文件中的宽高为 3684 × 2502。
 
-先运行一次 Clash Verge Rev，确认已生成状态文件，再从仓库根目录执行：
+从仓库根目录执行（可在首次启动前配置；已安装旧版的也需执行）：
 
 ```bash
 state="$HOME/.config/io.github.clash-verge-rev.clash-verge-rev/window_state.json"
-cp --no-clobber "$state" "$state.before-size"
-install -Dm644 -t ~/.config/systemd/user docs/ubuntu/clash-verge-size.{path,service}
+install -Dm644 docs/ubuntu/clash-verge-window.py ~/.local/lib/clash-verge-window.py
+install -Dm644 -t ~/.config/systemd/user docs/ubuntu/clash-verge-{size.path,size.service,window.service}
 systemctl --user daemon-reload
-systemctl --user start clash-verge-size.service
-systemctl --user enable --now clash-verge-size.path
-systemctl --user is-active clash-verge-size.path
+if [[ -f "$state" ]]; then
+  cp --no-clobber "$state" "$state.before-size"
+  systemctl --user start clash-verge-size.service
+fi
+systemctl --user enable --now clash-verge-size.path clash-verge-window.service
+systemctl --user is-active clash-verge-size.path clash-verge-window.service
 ```
 
-要恢复由应用记住窗口大小，执行 `systemctl --user disable --now clash-verge-size.path`。
-如需恢复最初备份的整个窗口状态，退出 Clash Verge 后再执行：
+已打开的窗口不会被强制调整。要验证首次启动尺寸，请从托盘完全退出 Clash Verge 后再启动；
+仅隐藏再显示同一个窗口不会重新应用尺寸。其他机器请按屏幕大小调整脚本中的逻辑宽高，
+并将 `clash-verge-size.service` 的宽高设为逻辑值乘以 GTK 缩放倍数。
+
+要恢复由应用记住窗口大小，执行：
+
+```bash
+systemctl --user disable --now clash-verge-size.path clash-verge-window.service
+```
+
+如果安装时已有状态文件，可退出 Clash Verge 后恢复最初备份：
 
 ```bash
 state="$HOME/.config/io.github.clash-verge-rev.clash-verge-rev/window_state.json"

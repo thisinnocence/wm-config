@@ -1,0 +1,10 @@
+[Unit]
+Description=Resize Clash Verge when its main window opens
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/lib/clash-verge-window.py
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
