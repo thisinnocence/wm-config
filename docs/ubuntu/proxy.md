@@ -62,6 +62,36 @@ export all_proxy="$ALL_PROXY"
 
 这样更多支持 SOCKS5 或 `ALL_PROXY` 的 CLI 工具会默认走 Clash Verge。保留 `NO_PROXY` / `no_proxy` 可以让本地和局域网地址绕过代理。
 
+## 固定 Clash Verge 启动窗口大小（可选）
+
+本机在 GNOME Wayland 下测得窗口大小为 1842 × 1251 逻辑像素。GTK 报告的缩放倍数为 2，
+因此在 `window_state.json` 中写入 3684 × 2502，并关闭最大化和全屏。已核对保存值，
+尚未重启应用验证实际显示尺寸。其他机器请按实际 GTK 缩放倍数调整 service 中的宽高。
+
+[clash-verge-size.path](clash-verge-size.path) 监视窗口状态文件。每次文件变化后，
+[clash-verge-size.service](clash-verge-size.service) 只在目标字段有差异时写回。
+使用时仍可调整窗口大小，下次启动时会使用固定值。
+
+先运行一次 Clash Verge Rev，确认已生成状态文件，再从仓库根目录执行：
+
+```bash
+state="$HOME/.config/io.github.clash-verge-rev.clash-verge-rev/window_state.json"
+cp --no-clobber "$state" "$state.before-size"
+install -Dm644 -t ~/.config/systemd/user docs/ubuntu/clash-verge-size.{path,service}
+systemctl --user daemon-reload
+systemctl --user start clash-verge-size.service
+systemctl --user enable --now clash-verge-size.path
+systemctl --user is-active clash-verge-size.path
+```
+
+要恢复由应用记住窗口大小，执行 `systemctl --user disable --now clash-verge-size.path`。
+如需恢复最初备份的整个窗口状态，退出 Clash Verge 后再执行：
+
+```bash
+state="$HOME/.config/io.github.clash-verge-rev.clash-verge-rev/window_state.json"
+cp "$state.before-size" "$state"
+```
+
 ## GitHub SSH proxy
 
 安装 OpenBSD netcat：

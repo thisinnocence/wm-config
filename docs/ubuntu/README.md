@@ -16,7 +16,7 @@
 2. [driver.md](driver.md): 检查 NVIDIA 和 Wi-Fi driver
 3. [ssd.md](ssd.md): 隐藏 Windows 分区，必要时只读挂载
 4. [desktop.md](desktop.md): 配置桌面、[中文字体](font.md)、输入法、Dock、终端
-5. [proxy.md](proxy.md): 可选，配置 Clash Verge proxy、GitHub SSH proxy、apt source
+5. [proxy.md](proxy.md): 可选，配置 Clash Verge proxy 和启动窗口大小、GitHub SSH proxy、apt source
 
 ## 当前机器已应用的优化
 

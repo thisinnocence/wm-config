@@ -1,0 +1,8 @@
+[Unit]
+Description=Watch Clash Verge window state
+
+[Path]
+PathChanged=%h/.config/io.github.clash-verge-rev.clash-verge-rev/window_state.json
+
+[Install]
+WantedBy=default.target

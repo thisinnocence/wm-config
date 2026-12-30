@@ -1,0 +1,6 @@
+[Unit]
+Description=Keep Clash Verge at 1842 by 1251 logical pixels
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -c 'import json,pathlib; p=pathlib.Path("%h/.config/io.github.clash-verge-rev.clash-verge-rev/window_state.json"); data=json.loads(p.read_text()); w=data["main"]; size=dict(width=3684,height=2502,maximized=False,fullscreen=False); changed=any(w.get(k)!=v for k,v in size.items()); w.update(size); changed and p.write_text(json.dumps(data,indent=2))'
