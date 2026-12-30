@@ -84,12 +84,13 @@ wsl --shutdown
     "vim.hlsearch": true,
 
     // font
-    "editor.fontFamily": "'JetBrains Mono', 'Noto Sans Mono CJK SC', 'Microsoft YaHei', monospace",
+    "editor.fontFamily": "'JetBrains Mono', 'Microsoft YaHei', 'Noto Sans Mono CJK SC', monospace",
     "editor.fontSize": 15,
     "editor.lineHeight": 21,
     "editor.fontLigatures": false,
-    "terminal.integrated.fontFamily": "'JetBrains Mono', 'Noto Sans Mono CJK SC', monospace",
+    "terminal.integrated.fontFamily": "'JetBrains Mono', 'Microsoft YaHei', 'Noto Sans Mono CJK SC', monospace",
     "terminal.integrated.fontSize": 14,
+    "markdown.preview.fontFamily": "'Ubuntu Sans', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif",
 
     // clang-format
     "files.associations": {

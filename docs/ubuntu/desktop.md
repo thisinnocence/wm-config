@@ -34,6 +34,8 @@ sudo apt install fonts-noto-cjk fonts-noto-cjk-extra fonts-jetbrains-mono
 fc-cache -fv
 ```
 
+微软雅黑安装、用户级中文回退和 VS Code 字体设置见 [中文字体](font.md)。
+
 当前字体设置通过 `GNOME Tweaks -> Fonts` 调整：
 
 ```text
@@ -95,7 +97,12 @@ systemctl --user show-environment | rg 'XMODIFIERS|QT_IM'
 常见处理：
 
 - GNOME Wayland 下候选框位置异常，可安装并启用 Kimpanel / Input Method Panel 类 GNOME extension
-- 候选框字体由 Kimpanel 单独控制，当前使用 `Noto Sans CJK SC 12`
+- 候选框字体由 Kimpanel 单独控制，在扩展设置中选择 `Microsoft YaHei 12`。可用以下命令核对：
+
+  ```bash
+  dconf read /org/gnome/shell/extensions/kimpanel/font
+  ```
+
 - 如果只看到汉字、看不到拼音预编辑串，在 `Fcitx 5 Configuration -> Global Options` 关闭 `Client Preedit`
 - VS Code 全局搜索 `Ctrl+Shift+F` 如果被 Fcitx5 简繁转换占用，就在 Fcitx5 GUI 里修改或禁用该快捷键
 
@@ -157,7 +164,30 @@ Command: flameshot gui
 
 `Flameshot --pin` 在当前 GNOME Wayland 下兼容不好，不作为默认流程。
 
+## Google Chrome 字体
+
+本机通过 `~/.config/fontconfig/conf.d/10-chrome-font.conf` 为 `prgname=chrome` 设置字体替换。
+Chrome 界面的 `Ubuntu Sans` 和网页常用的 `sans-serif`、`serif`、`Arial`、`Noto Sans CJK SC`
+等字体都映射到 `Microsoft YaHei`。规则也会影响英文，不替换 `monospace`。
+
+修改配置后完全退出并重新打开 Chrome。用以下命令模拟 Chrome 的字体请求，前两项应匹配到微软雅黑，
+第三项应保留等宽字体：
+
+```bash
+fc-match 'Ubuntu Sans:prgname=chrome'
+fc-match 'Noto Sans CJK SC:prgname=chrome'
+fc-match 'monospace:prgname=chrome'
+```
+
 ## Ghostty
+
+本机使用 Ghostty 1.4.0。GNOME 文字缩放为 115% 时，Ghostty 1.3.1 计算输入法光标坐标时
+多除了一次文字缩放系数，导致候选框越靠近终端底部偏移越明显。
+[1.4.0 的 GTK 实现](https://github.com/ghostty-org/ghostty/blob/v1.4.0/src/apprt/gtk/class/surface.zig#L3239-L3263)
+已修正坐标换算，可以保留桌面缩放和字体设置。
+
+升级后，旧窗口仍运行旧版本。可用 `ghostty --gtk-single-instance=false` 启动独立进程，
+在窗口顶部和底部分别输入拼音，检查候选框是否跟随光标。
 
 配置文件：
 
@@ -181,7 +211,12 @@ cursor-style-blink = false
 
 # Ghostty 的 shell integration 默认会在提示符处把光标改成 bar，覆盖 cursor-style
 shell-integration-features = no-cursor
+
+# 指定范围内的汉字、中文标点和全角字符使用微软雅黑，英文和数字沿用终端默认字体
+font-codepoint-map = U+3000-U+303F,U+3400-U+4DBF,U+4E00-U+9FFF,U+F900-U+FAFF,U+FF01-U+FF60,U+FFE0-U+FFE6=Microsoft YaHei
 ```
+
+用 `ghostty +show-config | rg font-codepoint-map` 检查加载后的六段映射。
 
 注：如果希望光标在提示符处也保持块状，必须保留 `shell-integration-features = no-cursor`。
 该项只关闭 shell integration 的 `cursor` 特性，其余默认特性（`title`、`path` 等）保持不变。

@@ -6,7 +6,7 @@ My personal Linux development environment configuration, setup notes, and mainte
 
 - `docs/dev/`: shared development-tool configuration and setup notes
 - `docs/omp/`: OMP and REA configuration and setup notes
-- `docs/ubuntu/`: bare-metal Ubuntu Desktop hardware, system, boot, and network notes
+- `docs/ubuntu/`: bare-metal Ubuntu Desktop hardware, system, [fonts](docs/ubuntu/font.md), boot, and network notes
 - `update/`: scripts for updating the system and user-level development environments
 - [`AGENTS.md`](AGENTS.md): repository-specific guidance for coding agents
 
