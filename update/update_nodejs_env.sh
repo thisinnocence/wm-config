@@ -417,19 +417,50 @@ sync_codex_daemon() {
   local codex_home="${CODEX_HOME:-$HOME/.codex}"
   local socket="$codex_home/app-server-control/app-server-control.sock"
   local package="$codex_home/packages/app-server-daemon/current"
+  local package_version
+  local cli_version
+  local query_error=""
+  local error_file
 
-  # daemon version 只能查询运行中的 daemon：控制 socket 不存在时 CLI 会直接报连接失败，
-  # 因此先按 socket 判断运行状态；已安装但未运行的服务保持原状，不在更新时启动
-  if [[ ! -S "$socket" ]]; then
-    if [[ -e "$package" || -L "$package" ]]; then
-      echo "Codex daemon is installed but not running; skipping daemon update."
-    else
-      echo "Codex daemon is not installed; skipping daemon update."
+  versions=""
+  if [[ -S "$socket" ]]; then
+    error_file="$(mktemp "$WORK_DIR/codex-daemon-version.XXXXXX.err")"
+    if ! versions="$(codex app-server daemon version 2>"$error_file")"; then
+      query_error="$(<"$error_file")"
+      versions=""
     fi
-    return 0
+    rm -f "$error_file"
   fi
 
-  versions="$(codex app-server daemon version)"
+  # daemon 退出后控制 socket 可能残留，-S 仍为真但 CLI 报连接失败；
+  # 这种情况按未运行处理；其他查询错误直接失败，避免误判 daemon 状态
+  if [[ -n "$query_error" && "$query_error" != *"failed to connect to"* ]]; then
+    echo "error: unable to query Codex daemon version: $query_error" >&2
+    return 1
+  fi
+
+  # daemon 未运行时只同步已安装的包到当前 CLI，不启动服务；包版本一致时跳过
+  if [[ -z "$versions" ]]; then
+    if [[ ! -f "$package/codex-package.json" ]]; then
+      echo "Codex daemon is not installed; skipping daemon update."
+      return 0
+    fi
+    package_version="$(jq -er '.version | select(type == "string" and length > 0)' \
+      "$package/codex-package.json")" || {
+      echo "error: invalid Codex daemon package metadata: $package/codex-package.json" >&2
+      return 1
+    }
+    cli_version="$(codex --version)"
+    cli_version="${cli_version##* }"
+    if [[ "$package_version" == "$cli_version" ]]; then
+      echo "Codex daemon package: $package_version matches the CLI; skipping daemon update."
+      return 0
+    fi
+    echo "Codex daemon is not running; updating installed package: $package_version -> $cli_version..."
+    apply_codex_daemon_update false
+    return
+  fi
+
   jq -e '
     (.cliVersion | type == "string" and length > 0) and (.status | type == "string")
   ' <<<"$versions" >/dev/null || {
@@ -478,27 +509,45 @@ sync_codex_daemon() {
 
 apply_codex_daemon_update() {
   local was_running="$1"
+  local codex_home="${CODEX_HOME:-$HOME/.codex}"
+  local package="$codex_home/packages/app-server-daemon/current"
   local versions
+  local package_version=""
+  local cli_version
   local attempt
 
   echo "Syncing Codex daemon from the CLI (may interrupt active Codex sessions)..."
   codex app-server daemon update --from-cli --yes
 
+  cli_version="$(codex --version)"
+  cli_version="${cli_version##* }"
+
   # 等待后台服务重启完成；禁止在 daemon 仍运行旧版本时报告更新成功
   for ((attempt = 0; attempt < 30; attempt++)); do
-    if versions="$(codex app-server daemon version)" && jq -e --argjson was_running "$was_running" '
-      (.cliVersion | type == "string" and length > 0) and
-      .managedCodexVersion == .cliVersion and
-      ($was_running == false or .status == "running") and
-      (.status != "running" or .appServerVersion == .cliVersion)
-    ' <<<"$versions" >/dev/null; then
-      printf 'Codex daemon versions: %s\n' "$versions"
-      return 0
+    if [[ "$was_running" == true ]]; then
+      if versions="$(codex app-server daemon version)" && jq -e '
+        (.cliVersion | type == "string" and length > 0) and
+        .managedCodexVersion == .cliVersion and
+        .status == "running" and
+        .appServerVersion == .cliVersion
+      ' <<<"$versions" >/dev/null; then
+        printf 'Codex daemon versions: %s\n' "$versions"
+        return 0
+      fi
+    else
+      # daemon 未运行时更新只固定安装包，不启动服务；校验安装包版本
+      if package_version="$(jq -er '.version | select(type == "string" and length > 0)' \
+        "$package/codex-package.json" 2>/dev/null)" \
+        && [[ "$package_version" == "$cli_version" ]]; then
+        printf 'Codex daemon package version: %s (daemon not started)\n' "$package_version"
+        return 0
+      fi
     fi
     sleep 1
   done
 
-  echo "error: Codex daemon still does not match the CLI: $versions" >&2
+  echo "error: Codex daemon still does not match the CLI:" \
+    "${versions:-package ${package_version:-unknown}}" >&2
   return 1
 }
 

@@ -54,14 +54,14 @@ Node.js stays on the LTS channel. Missing pnpm shims are still repaired, and the
 with the selected LTS when needed. Release checks require network access.
 The script then runs `codex --version`.
 It stops if the Codex command is missing, resolves outside the user's home directory, or fails to start.
-It also checks the separately managed Codex daemon when one is running. If its installed or running version
-differs, the script copies and pins the current CLI package with
+It also checks the separately managed Codex daemon, whether or not it is running. If its installed or running
+version differs, the script copies and pins the current CLI package with
 `codex app-server daemon update --from-cli --yes`, then verifies the versions match. Daemon sync runs after
 the other updates and can interrupt active Codex sessions.
 If the daemon hosts the updater, sync runs in a separate process session and writes the result to the
 printed log path so it can finish across the restart.
-A daemon that is absent or stopped is left untouched; the update never starts it. Matching versions do not
-trigger a daemon update.
+When the daemon is stopped, the script still updates its installed package and never starts the service.
+A daemon that is not installed is left alone. Matching versions do not trigger a daemon update.
 
 The updater installs dsh with `pnpm add -g @deepseek-ai/dsh@<version>` when missing or when the registry
 has a different version. The installed package appears in `pnpm list -g --depth 0`.
