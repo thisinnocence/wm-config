@@ -1,6 +1,6 @@
 # OMP（Oh My Pi）
 
-Advisor 说明见 [omp-advisor.md](omp-advisor.md)。
+[Advisor 配置与用法](omp-advisor.md) · [全局审查规则](WATCHDOG.md)
 
 ## Auto Thinking
 
