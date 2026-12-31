@@ -172,23 +172,23 @@ Linux 开发环境中的 node.js 工具应优先安装在用户目录下，注�
 - 项目级安装如运行时依赖、构建依赖和框架依赖应放在项目自己的 `package.json` 中，避免把全局环境变成隐式依赖
 - 环境的用户级 CLI 统一由 `pnpm` 维护，不要在 `npm -g`、`pnpm -g` 和手工二进制安装之间来回切换
 
-### 允许安装刚发布的版本
+### 设置一天的发布等待期
 
 pnpm 可以用 `minimumReleaseAge`（单位为分钟）要求包发布满指定时间后才允许安装。
-若希望新版本发布后立即更新，将用户级 `minimumReleaseAge` 设置为 `0`：
+本机默认等待 24 小时（1440 分钟）：
 
 ```bash
 cd ~
-pnpm config set --global minimumReleaseAge 0
-pnpm config get minimumReleaseAge  # 应输出 0
+pnpm config set --global minimumReleaseAge 1440
+pnpm config get minimumReleaseAge  # 应输出 1440
 pnpm config get globalconfig      # 查看用户级配置文件路径
 ```
 
-本机配置文件为 `~/.config/pnpm/config.yaml`，上述命令会写入 `minimumReleaseAge: 0`。
+本机配置文件为 `~/.config/pnpm/config.yaml`，上述命令会写入 `minimumReleaseAge: 1440`。
 这里的 `--global` 表示当前用户的配置，不需要 `sudo`；项目的 `pnpm-workspace.yaml` 可以覆盖该默认值。
 不要把该设置写进全局包目录的 `pnpm-workspace.yaml`：pnpm 12.22+ 已弃用该位置，且其中的发布等待期设置
 对全局安装不生效（见下节）。
-此设置只取消安装和更新时的发布等待期，不会自动更新包。
+此设置只影响安装和更新时的版本选择，不会自动更新包。
 
 ### 查看和更新全局包
 
